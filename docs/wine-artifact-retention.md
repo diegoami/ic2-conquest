@@ -1,7 +1,7 @@
 # Wine artifact retention
 
-The 47 experiment Wine prefixes contain **26.7 GiB of files under
-`drive_c/windows`**, out of **51.0 GiB** under `artifacts/` on 2026-12-19.
+Before cleanup on 2026-12-19, the 47 experiment Wine prefixes contained
+**26.7 GiB of files under `drive_c/windows`**, out of **51.0 GiB** under `artifacts/`.
 The directory total includes directory blocks and rounds to 52 GiB in
 `du -h`. Battle parity #157 accounts for 11.3 GiB of Wine system files across
 20 prefixes. Strategic fidelity accounts for another 7.4 GiB across 13.
@@ -12,11 +12,18 @@ profile and a game directory at `drive_c/IC2`. Each of the 47 prefixes has
 that game directory. Check it for saves and experiment-specific files before
 considering any cleanup of a whole prefix.
 
+The cleanup reclaimed **about 20.6 GiB net**. It removed 29,694 stock files
+from 42 prefixes after matching them byte for byte to the installed Wine 10.0
+packages. The recovery bundle retains all 707 distinct file contents with
+their SHA-256 digests and per-path metadata. All affected game directories and
+registries were verified after cleanup. The fleet actions #174 and restrictions
+#85 prefixes were excluded under their retention instructions.
+
 ## What we may need again
 
 | Material | Retention decision |
 |---|---|
-| Stock Wine system files | `wineboot` can recreate these with the corresponding Wine build and architecture. They are the main cleanup candidate after checking for local additions or patches. |
+| Stock Wine system files | `wineboot` can recreate these with the corresponding Wine build and architecture. The recovery bundle can restore the exact removed bytes independently of the installed Wine version. |
 | Registry, drive mappings, fonts and other environment settings | Keep the environment fingerprint and enough private configuration to reconstruct a prefix that differs from the baseline. Retain the current prefix where reconstructing its settings has yet to be verified. |
 | Starting and resulting saves, native snapshots, RAM captures, traces, logs and other measurements | Retain the actual files under the repository's evidence rules. Keep the approved private location for restricted material. The [archive policy](../CLAUDE.md) also requires tracked measurements and hashes where applicable. |
 | Game and probe inputs | Keep the exact fixture and source pins, build or patch recipe and executable identity. Retain any unique private input or patched executable whose reconstruction has yet to be verified. |
@@ -42,18 +49,28 @@ Keep the original observations so a replay can be compared with them. The
 fleet overflow #174 checkpoint requires preserving its retained measurements
 without rerunning them.
 
-## Before reclaiming Wine system files
+## Restoring a cleaned prefix
 
-Start with one stopped prefix. Inventory its game and user data, registry,
-drive mappings and any local changes to the system tree. Compare the system
-files with a clean prefix built using the recorded Wine version and
-architecture. Verify that every original input and measurement is retained
-and that any custom runtime can be recovered. Apply the result only to
-prefixes with the same verified setup. Keep symlinks as links during this
-work, especially the Wine drive mapping to the host filesystem.
+Keep the local recovery bundle at `artifacts/.wine-stock-recovery-2026-12-19/`.
+It holds the shared file contents, a private manifest and the restore tool.
+Restore the needed prefix before running it again. From the repository root,
+set `PREFIX` to the prefix's directory relative to `artifacts/`, then run:
 
-This inventory counted allocated blocks for regular files in the Wine system
-trees, deduplicated hard links and skipped symlinks. No reconstruction or
-experiment was run for this report. The space figure describes what is on disk
-today. The amount safe to reclaim depends on checking the contents against a
-reproducible runtime.
+```bash
+RECOVERY=artifacts/.wine-stock-recovery-2026-12-19
+python3 "$RECOVERY/wine_stock.py" restore --root artifacts \
+  --backup "$RECOVERY" --prefix "$PREFIX"
+```
+
+Omit `--prefix` to restore all recorded paths. The tool verifies recovery
+digests and refuses to overwrite a file with different contents. A full
+707-file restore and a second invocation were tested in a temporary directory.
+The test checked file contents, modes and modification times. No game or
+experiment was run.
+
+For further cleanup, work on stopped prefixes. Verify package matches, keep
+an exact recovery copy, and test restoration before pruning. This cleanup
+covered regular files in `drive_c/windows/system32` and `syswow64`. It skipped
+symlinks, hard-linked files, and files with extended attributes. Treat game and
+user data, registry settings, and unmatched system files as separate items
+with their own retention requirements.
