@@ -12,6 +12,14 @@ for startup, reviews, handoffs and checks that do not require Wine.
 
 The bot plays **the original game**, headless under Wine. It does not play the reimplementation. The original is ground truth, and with a fixed random seed it is also its own simulator, as explained below. The reimplementation (`imperial_conquest_2`) and the research repo are inputs, not dependencies.
 
+## Comparing the original and the remake
+
+Check the [test registry](difftest/REGISTRY.md) for previous runs, the remake
+revision tested, and the latest verdict for each experiment. The
+[harness guide](difftest/README.md) explains how to replay the same orders
+from the same save. Its original setup pins v0.8.4; later measurements
+identify their own revisions in the registry.
+
 ## Rules this repository keeps
 
 1. **No EXE, DAT, screenshot or recording enters git.** The repository holds code, plans, logs and metrics as text. **Saves:** the player allowed (2026-09-29) selected small saves in `saves/`, each listed in `saves/README.md` with why it is interesting for play or research. All other saves, and every screenshot and recording, go in a GitHub release of this repository, `run-<id>`, and plans cite them by bare filename, as the research repo does. `CLAUDE.md` rule 1 is binding.
